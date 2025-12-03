@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Periyodik Ezber</title>
+  <style>
+    /* Güncellenmiş Modern Dark Mode Paleti */
+    :root{--accent:#7B68EE; /* Medium Slate Blue */--accent-light:rgba(123,104,238,0.15);--bg:#0f1724;--card:#182434;--glass:rgba(255,255,255,0.06);--success:#4CAF50;--error:#F44336;
+      /* Pastel Renkler */
+      --color-alkali:#FFC0CB; /* Yumuşak Gül Pembesi */
+      --color-toprakalkali:#D8BFD8; /* Açık Lavanta */
+      --color-gecis:#BDFCC9; /* Nane Yeşili */
+      --color-lantanit:#FFA07A; /* Soluk Şeftali */
+      --color-aktinit:#E6E6FA; /* Tozlu Leylak */
+      --color-amfoter:#B0E0E6; /* Yumuşak Cam Göbeği */
+      --color-metaloid:#FFFACD; /* Açık Hardal Sarısı */
+      --color-ametal:#ADD8E6; /* Açık Gök Mavisi */
+      --color-halojen:#FFE5B4; /* Yumuşak Pastel Turuncu */
+      --color-soygaz:#F0F8FF; /* Çok Açık Gri / Bej */
+      --color-hidrojen: #FFE0F0; /* Hidrojen için özel pembe-beyaz */
+    }
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    body{margin:0;background:linear-gradient(180deg,#0a1523 0%,#111d2e 100%);color:#e6eef8;min-height:100vh}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid rgba(255,255,255,0.05)}
+    header h1{font-size:22px;margin:0;color:var(--accent)}
+    .controls{display:flex;gap:12px;align-items:center}
+    button{background:var(--card);border:1px solid rgba(255,255,255,0.1);color:inherit;padding:10px 16px;border-radius:10px;cursor:pointer;transition:all .15s}
+    button:hover{background:var(--accent-light);border-color:var(--accent)}
+    button.active-mode{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .container{display:grid;grid-template-columns:1fr 360px;gap:24px;padding:24px}
+    .panel{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,0.3)}
+    /* Table area */
+    .table-wrap{padding:12px;min-height:700px}
+    .ptable{display:grid;grid-template-columns:repeat(18,50px);grid-auto-rows:60px;gap:4px}
+    .elem{background:var(--glass);border-radius:8px;border:1px solid rgba(255,255,255,0.02);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:4px;font-size:12px;cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s, border .12s}
+    .elem:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(4,9,25,0.6)}
+    
+    /* Kimyasal Grup Renklendirmesi */
+    .elem.alkali-metal{background-color:var(--color-alkali); color:#000; border-color:rgba(0,0,0,0.2);}
+    .elem.toprak-alkali-metal{background-color:var(--color-toprakalkali); color:#000; border-color:rgba(0,0,0,0.2);}
+    .elem.gecis-metali{background-color:var(--color-gecis); color:#000; border-color:rgba(0,0,0,0.2);}
+    .elem.lantanit{background-color:var(--color-lantanit); color:#000; border-color:rgba(0,0,0,0.2);}
+    .elem.aktinit{background-color:var(--color-aktinit); color:#000; border-color:rgba(0,0,0,0.2);}
+    .elem.amfoter-metal{background-color:var(--color-amfoter); color:#000; border-color:rgba(0,0,0,0.2);}
+    .elem.metaloid{background-color:var(--color-metaloid); color:#000; border-color:rgba(0,0,0,0.2);}
+    .elem.ametal{background-color:var(--color-ametal); color:#000; border-color:rgba(0,0,0,0.2);}
+    .elem.halojen{background-color:var(--color-halojen); color:#000; border-color:rgba(0,0,0,0.2);}
+    .elem.soy-gaz{background-color:var(--color-soygaz); color:#000; border-color:rgba(0,0,0,0.2);}
+    .elem.hidrojen{background-color:var(--color-hidrojen); color:#000; border-color:rgba(0,0,0,0.2);}
+
+    /* Öğrenme durumları renklendirme (Pastel üzerine daha belirgin) */
+    .known{border:2px solid var(--success); box-shadow:0 0 0 2px var(--success);}
+    .due{border:2px solid var(--error); box-shadow:0 0 0 2px var(--error);}
+
+    /* ELEMENT METİN RENGİ (Siyah) */
+    .elem .number, .elem .symbol, .elem .name { color: #000 !important; }
+    
+    .number{font-size:10px;opacity:0.8}
+    .symbol{font-weight:700;font-size:20px}
+    .name{opacity:0.9;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    .empty{background:transparent;box-shadow:none;cursor:default;border:none}
+    
+    .focus{box-shadow:0 0 0 3px var(--accent) !important; transform:scale(1.05);}
+    /* Right side */
+    .right{display:flex;flex-direction:column;gap:16px}
+    .search{display:flex;gap:10px}
+    input[type=text], input[type=number]{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.04);color:inherit;outline:none}
+    input[type=text]:focus, input[type=number]:focus{border-color:var(--accent)}
+    .modes{display:flex;gap:8px;flex-wrap:wrap}
+    .card-large{padding:20px;border-radius:12px;background:rgba(255,255,255,0.02)}
+    .mnemonic{font-size:14px;line-height:1.5}
+    /* Flashcard */
+    #flashcard{height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;background:linear-gradient(145deg, var(--card), #223348);border-radius:12px;border:2px solid var(--accent);transition:transform 0.4s;transform-style:preserve-3d;position:relative;}
+    .flashcard-inner{position:absolute;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;backface-visibility:hidden;padding:20px;}
+    .bigsymbol{font-size:56px;font-weight:900;color:var(--accent)}
+    .smallname{font-size:16px;opacity:0.9;text-align:center;line-height:1.4}
+    .flipped{transform:rotateY(180deg);}
+    /* quiz */
+    .answers{display:flex;flex-direction:column;gap:10px;margin-top:20px;width:100%;}
+    .ans{padding:12px;border-radius:10px;background:var(--glass);cursor:pointer;border:1px solid rgba(255,255,255,0.1);transition:background .15s,border-left .3s}
+    .ans:hover{background:var(--accent-light);border-color:var(--accent)}
+    .ans.correct{background:rgba(76,175,80,0.2);border-left:6px solid var(--success);pointer-events:none}
+    .ans.wrong{background:rgba(244,67,54,0.2);border-left:6px solid var(--error);pointer-events:none}
+    /* Modal */
+    .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;z-index:1000}
+    .modal-box{background:var(--card);padding:25px;border-radius:15px;width:90%;max-width:400px;box-shadow:0 10px 30px rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.1)}
+    .modal-buttons{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+    .modal-buttons button{background:var(--accent);color:#fff;border:none}
+    
+    /* Lejant Stil */
+    .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px;padding:10px;background:rgba(0,0,0,0.2);border-radius:8px;}
+    .legend-item{
+        display:flex;align-items:center;font-size:11px;padding:4px 8px;border-radius:6px;
+        /* Metin rengini siyah yapıyoruz */
+        color: #000; 
+        /* Geri kalan stil (arka plan rengini kullanıyoruz) */
+        background:rgba(255,255,255,0.05);
+    }
+    .legend-color{width:12px;height:12px;border-radius:4px;margin-right:6px;border: 1px solid rgba(0, 0, 0, 0.2);}
+
+    @media (max-width:1100px){.ptable{grid-template-columns:repeat(18,1fr);grid-auto-rows:minmax(50px,auto)}.container{grid-template-columns:1fr;padding:16px}.right{order:2;max-width:100%}}
+    @media (max-width:700px){.ptable{gap:2px}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Periyodik Ezber <small style="opacity:.7;font-size:70%">— Aralıklı Tekrar</small></h1>
+    <div class="controls">
+      <button id="resetBtn">İlerlemeyi Sıfırla</button>
+      <button id="exportBtn">İçe/Dışa Aktar</button>
+    </div>
+  </header>
+  <div class="container">
+    <main class="panel table-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px">
+        <div class="modes">
+          <button data-mode="table" class="modeBtn active-mode">Tablo</button>
+          <button data-mode="flash" class="modeBtn">Flashcard</button>
+          <button data-mode="quiz" class="modeBtn">Quiz</button>
+        </div>
+        <div style="font-size:14px;opacity:.85">Mod: <span id="modeLabel">Tablo</span></div>
+      </div>
+      <div id="ptable" class="ptable" aria-hidden="false"></div>
+      
+      <!-- Renk Kodları Göstergesi (Lejant) -->
+      <div id="legend" class="legend">
+        <!-- Burada `legend-item` sınıfına genel olarak siyah renk verildiği için, sadece arka plan rengi burada kalıyor. -->
+        <div class="legend-item" style="background-color: var(--color-hidrojen);"><span class="legend-color" style="background-color: var(--color-hidrojen);"></span>Hidrojen</div>
+        <div class="legend-item" style="background-color: var(--color-alkali);"><span class="legend-color" style="background-color: var(--color-alkali);"></span>Alkali Metal</div>
+        <div class="legend-item" style="background-color: var(--color-toprakalkali);"><span class="legend-color" style="background-color: var(--color-toprakalkali);"></span>Toprak Alkali Metal</div>
+        <div class="legend-item" style="background-color: var(--color-gecis);"><span class="legend-color" style="background-color: var(--color-gecis);"></span>Geçiş Metali</div>
+        <div class="legend-item" style="background-color: var(--color-lantanit);"><span class="legend-color" style="background-color: var(--color-lantanit);"></span>Lantanit</div>
+        <div class="legend-item" style="background-color: var(--color-aktinit);"><span class="legend-color" style="background-color: var(--color-aktinit);"></span>Aktinit</div>
+        <div class="legend-item" style="background-color: var(--color-amfoter);"><span class="legend-color" style="background-color: var(--color-amfoter);"></span>Amfoter Metal</div>
+        <div class="legend-item" style="background-color: var(--color-metaloid);"><span class="legend-color" style="background-color: var(--color-metaloid);"></span>Metaloid</div>
+        <div class="legend-item" style="background-color: var(--color-ametal);"><span class="legend-color" style="background-color: var(--color-ametal);"></span>Ametal</div>
+        <div class="legend-item" style="background-color: var(--color-halojen);"><span class="legend-color" style="background-color: var(--color-halojen);"></span>Halojen</div>
+        <div class="legend-item" style="background-color: var(--color-soygaz);"><span class="legend-color" style="background-color: var(--color-soygaz);"></span>Soy Gaz</div>
+      </div>
+      
+      <!-- Flashcard/Quiz Container -->
+      <div id="activityContainer" style="display:none; padding:20px; align-items:center; justify-content:center; flex-direction:column; height: 100%; min-height: 550px;"></div>
+
+    </main>
+
+    <aside class="panel right">
+      <div class="card-large">
+        <div class="search" style="margin-bottom:15px">
+          <input id="search" placeholder="Element ara (isim, sembol, sayı)..." />
+          <button id="shuffle" style="padding:10px 12px; min-width:100px;">Rastgele Seç</button>
+        </div>
+        <div id="detail">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-size:12px;opacity:.8" id="d-number">Z: —</div>
+              <div style="font-size:32px;font-weight:700;color:var(--accent)" id="d-symbol">—</div>
+              <div style="font-size:16px;opacity:.95" id="d-name">—</div>
+              <div style="font-size:12px;opacity:.7" id="d-mass">Kütle: —</div>
+              <div style="font-size:12px;opacity:.9; margin-top:5px;">Grup: <strong id="d-type">—</strong></div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:12px;opacity:.7">Öğrenme Durumu</div>
+              <button id="markKnown" style="margin-top:8px;">Biliyorum ✅</button>
+            </div>
+          </div>
+          <hr style="margin:16px 0;border:none;border-top:1px solid rgba(255,255,255,0.08)" />
+          <div class="mnemonic" id="d-mnemonic">Bir element seçin veya rastgele düğmesine tıklayın. Burada elementin ezber notları, periyodu, grubu ve diğer detayları görünecek.</div>
+        </div>
+      </div>
+      
+      <!-- YENİ: Hedef Belirleme Kartı -->
+      <div class="card-large">
+        <div style="font-size:14px;margin-bottom:12px;font-weight:600">Öğrenme Hedefi Belirleme (Atom Numarası Z)</div>
+        <div style="display:flex;gap:10px;align-items:center;">
+            <label for="targetStart" style="font-size:13px; opacity:.8;">Z:</label>
+            <input type="number" id="targetStart" value="1" min="1" max="118" style="width:70px; text-align:center;" />
+            <span style="font-size:16px;">&mdash;</span>
+            <input type="number" id="targetEnd" value="118" min="1" max="118" style="width:70px; text-align:center;" />
+            <button id="applyTarget" style="flex:1;">Hedefi Uygula</button>
+        </div>
+        <div id="currentTarget" style="font-size:13px;opacity:.7;margin-top:8px;">Mevcut Hedef: Z: 1 - Z: 118</div>
+      </div>
+      <!-- İlerleme Takibi Kartı -->
+      <div class="card-large" style="min-height:160px">
+        <div style="font-size:14px;margin-bottom:12px;font-weight:600">İlerleme Takibi (Aralıklı Tekrar)</div>
+        <div style="display:flex;gap:12px;align-items:center">
+          <div style="flex:1">
+            <div style="margin-bottom:6px">Toplam Bilinen: <strong id="stat-known">0</strong> / 118</div>
+            <div>Hemen Review Edilmesi Gereken: <strong id="stat-due" style="color:var(--error)">0</strong></div>
+          </div>
+          <div>
+            <button id="reviewNow" style="background:var(--error); color:white; border-color:var(--error)">Review Başlat</button>
+          </div>
+        </div>
+        <div style="font-size:11px;opacity:.7;margin-top:10px;">*Bilinen elementler, unutmamanız için düzenli aralıklarla tekrar sorulur.</div>
+      </div>
+
+      <div class="card-large" style="min-height:100px">
+        <div style="font-size:14px;margin-bottom:8px;font-weight:600">Kısa Kullanım İpuçları</div>
+        <ul style="padding-left:20px;margin:0;font-size:13px;list-style:disc">
+          <li>**Tablo:** Elementin üzerine tıklayarak detaylarını görün ve öğrenme durumunu güncelleyin.</li>
+          <li>**Flashcard:** Sembolü gösterip, tıklayarak adını açın. 'N' ve 'P' tuşlarıyla ilerleyin.</li>
+          <li>**Quiz:** Sembolü verilen elementin doğru adını şıklardan seçin.</li>
+          <li>**YENİ Hedef:** Çalışma aralığınızı (örneğin 1-20) belirleyerek odaklanın.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+  <footer class="panel" style="text-align:center;opacity:.8;margin:0 24px 24px 24px;">Kimya ezberlemek artık daha kolay! İyi çalışmalar.</footer>
+
+  <!-- Custom Modal for Alerts/Confirms -->
+  <div id="customModal" class="modal-overlay">
+    <div class="modal-box">
+      <div id="modalMessage" style="font-size:16px;line-height:1.5;"></div>
+      <div class="modal-buttons">
+        <button id="modalConfirm" style="display:none;">Evet</button>
+        <button id="modalCancel" style="display:none;">İptal</button>
+        <button id="modalClose">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Kimyasal grup ataması için yardımcı fonksiyon
+    function getElementType(z, g) {
+      if (z === 1) return 'hidrojen'; 
+      if (g === 18) return 'soy-gaz'; 
+      if (g === 1) return 'alkali-metal'; 
+      if (g === 2) return 'toprak-alkali-metal'; 
+      if (z >= 57 && z <= 71) return 'lantanit'; // Lantanitler
+      if (z >= 89 && z <= 103) return 'aktinit'; // Aktinitler
+      if (g >= 3 && g <= 12) return 'gecis-metali'; 
+      
+      // P-Blok Elementleri (13-17)
+      if (g === 13) {
+        if (z === 5) return 'metaloid'; // Bor
+        return 'amfoter-metal'; 
+      }
+      if (g === 14) {
+        if (z === 6) return 'ametal'; // Karbon
+        if (z === 14 || z === 32) return 'metaloid'; // Si, Ge
+        return 'amfoter-metal'; 
+      }
+      if (g === 15) {
+        if (z === 7 || z === 15) return 'ametal'; // N, P
+        if (z === 33 || z === 51) return 'metaloid'; // As, Sb
+        return 'amfoter-metal'; 
+      }
+      if (g === 16) {
+        if (z === 8 || z === 16) return 'ametal'; // O, S
+        if (z === 34 || z === 52) return 'metaloid'; // Se, Te
+        return 'ametal'; 
+      }
+      if (g === 17) {
+        if (z <= 53) return 'halojen'; 
+        return 'halojen'; 
+      }
+      return 'ametal'; 
+    }
+
+    // Türkçeleştirilmiş Periyodik Tablo Verisi (LANtanit ve Aktinitler DAHİL)
+    const elements = [
+      {z:1,s:'H',n:'Hidrojen',mass:'1.008',g:1,p:1,mn:'Haydi, Hızlan! (H)', type: 'hidrojen'},
+      {z:2,s:'He',n:'Helyum',mass:'4.0026',g:18,p:1,mn:'Helal Et (He)', type: 'soy-gaz'},
+      {z:3,s:'Li',n:'Lityum',mass:'6.94',g:1,p:2,mn:'Leblebi (Li)', type: 'alkali-metal'},
+      {z:4,s:'Be',n:'Berilyum',mass:'9.0122',g:2,p:2,mn:'Ben (Be)', type: 'toprak-alkali-metal'},
+      {z:5,s:'B',n:'Bor',mass:'10.81',g:13,p:2,mn:'Bana (B)', type: 'metaloid'},
+      {z:6,s:'C',n:'Karbon',mass:'12.011',g:14,p:2,mn:'Canlı (C)', type: 'ametal'},
+      {z:7,s:'N',n:'Azot (Nitrojen)',mass:'14.007',g:15,p:2,mn:'Nefes (N)', type: 'ametal'},
+      {z:8,s:'O',n:'Oksijen',mass:'15.999',g:16,p:2,mn:'Olan (O)', type: 'ametal'},
+      {z:9,s:'F',n:'Flor',mass:'18.998',g:17,p:2,mn:'Fırsat (F)', type: 'halojen'},
+      {z:10,s:'Ne',n:'Neon',mass:'20.180',g:18,p:2,mn:'Neşeyle (Ne)', type: 'soy-gaz'},
+      {z:11,s:'Na',n:'Sodyum',mass:'22.990',g:1,p:3,mn:'Namaz (Na)', type: 'alkali-metal'},
+      {z:12,s:'Mg',n:'Magnezyum',mass:'24.305',g:2,p:3,mn:'Masum (Mg)', type: 'toprak-alkali-metal'},
+      {z:13,s:'Al',n:'Alüminyum',mass:'26.982',g:13,p:3,mn:'Al (Al)', type: 'amfoter-metal'},
+      {z:14,s:'Si',n:'Silisyum',mass:'28.085',g:14,p:3,mn:'Silahı (Si)', type: 'metaloid'},
+      {z:15,s:'P',n:'Fosfor',mass:'30.974',g:15,p:3,mn:'Paralı (P)', type: 'ametal'},
+      {z:16,s:'S',n:'Kükürt (Sülfür)',mass:'32.06',g:16,p:3,mn:'Seni (S)', type: 'ametal'},
+      {z:17,s:'Cl',n:'Klor',mass:'35.45',g:17,p:3,mn:'Canlı (Cl)', type: 'halojen'},
+      {z:18,s:'Ar',n:'Argon',mass:'39.948',g:18,p:3,mn:'Arıyor (Ar)', type: 'soy-gaz'},
+      {z:19,s:'K',n:'Potasyum',mass:'39.098',g:1,p:4,mn:'Kalk (K)', type: 'alkali-metal'},
+      {z:20,s:'Ca',n:'Kalsiyum',mass:'40.078',g:2,p:4,mn:'Canlı (Ca)', type: 'toprak-alkali-metal'},
+      {z:21,s:'Sc',n:'Skandiyum',mass:'44.956',g:3,p:4,mn:'Sen (Sc)', type: 'gecis-metali'},
+      {z:22,s:'Ti',n:'Titanyum',mass:'47.867',g:4,p:4,mn:'Tiyatroya (Ti)', type: 'gecis-metali'},
+      {z:23,s:'V',n:'Vanadyum',mass:'50.942',g:5,p:4,mn:'Var (V)', type: 'gecis-metali'},
+      {z:24,s:'Cr',n:'Krom',mass:'51.996',g:6,p:4,mn:'Kırk (Cr)', type: 'gecis-metali'},
+      {z:25,s:'Mn',n:'Manganez',mass:'54.938',g:7,p:4,mn:'Manavda (Mn)', type: 'gecis-metali'},
+      {z:26,s:'Fe',n:'Demir (Ferrum)',mass:'55.845',g:8,p:4,mn:'Ferman (Fe)', type: 'gecis-metali'},
+      {z:27,s:'Co',n:'Kobalt',mass:'58.933',g:9,p:4,mn:'Koş (Co)', type: 'gecis-metali'},
+      {z:28,s:'Ni',n:'Nikel',mass:'58.693',g:10,p:4,mn:'Niyetine (Ni)', type: 'gecis-metali'},
+      {z:29,s:'Cu',n:'Bakır (Cuprum)',mass:'63.546',g:11,p:4,mn:'Canım (Cu)', type: 'gecis-metali'},
+      {z:30,s:'Zn',n:'Çinko',mass:'65.38',g:12,p:4,mn:'Zaman (Zn)', type: 'gecis-metali'},
+      {z:31,s:'Ga',n:'Galyum',mass:'69.723',g:13,p:4,mn:'Gani (Ga)', type: 'amfoter-metal'},
+      {z:32,s:'Ge',n:'Germanyum',mass:'72.630',g:14,p:4,mn:'Gelir (Ge)', type: 'metaloid'},
+      {z:33,s:'As',n:'Arsenik',mass:'74.922',g:15,p:4,mn:'Aslanım (As)', type: 'metaloid'},
+      {z:34,s:'Se',n:'Selenyum',mass:'78.971',g:16,p:4,mn:'Sevgilim (Se)', type: 'ametal'},
+      {z:35,s:'Br',n:'Brom',mass:'79.904',g:17,p:4,mn:'Bırak (Br)', type: 'halojen'},
+      {z:36,s:'Kr',n:'Kripton',mass:'83.798',g:18,p:4,mn:'Kral (Kr)', type: 'soy-gaz'},
+      {z:37,s:'Rb',n:'Rubidyum',mass:'85.468',g:1,p:5,mn:'Rabbim (Rb)', type: 'alkali-metal'},
+      {z:38,s:'Sr',n:'Stronsiyum',mass:'87.62',g:2,p:5,mn:'Sana (Sr)', type: 'toprak-alkali-metal'},
+      {z:39,s:'Y',n:'İtriyum',mass:'88.906',g:3,p:5,mn:'Yar (Y)', type: 'gecis-metali'},
+      {z:40,s:'Zr',n:'Zirkonyum',mass:'91.224',g:4,p:5,mn:'Zorlu (Zr)', type: 'gecis-metali'},
+      {z:41,s:'Nb',n:'Niyobyum',mass:'92.906',g:5,p:5,mn:'Nerede (Nb)', type: 'gecis-metali'},
+      {z:42,s:'Mo',n:'Molibden',mass:'95.95',g:6,p:5,mn:'Moralin (Mo)', type: 'gecis-metali'},
+      {z:43,s:'Tc',n:'Teknesyum',mass:'98',g:7,p:5,mn:'Tükendi (Tc)', type: 'gecis-metali'},
+      {z:44,s:'Ru',n:'Rutenyum',mass:'101.07',g:8,p:5,mn:'Ruh (Ru)', type: 'gecis-metali'},
+      {z:45,s:'Rh',n:'Rodyum',mass:'102.91',g:9,p:5,mn:'Rahat (Rh)', type: 'gecis-metali'},
+      {z:46,s:'Pd',n:'Palladyum',mass:'106.42',g:10,p:5,mn:'Paranın (Pd)', type: 'gecis-metali'},
+      {z:47,s:'Ag',n:'Gümüş (Argentum)',mass:'107.87',g:11,p:5,mn:'Azı (Ag)', type: 'gecis-metali'},
+      {z:48,s:'Cd',n:'Kadmiyum',mass:'112.41',g:12,p:5,mn:'Can (Cd)', type: 'gecis-metali'},
+      {z:49,s:'In',n:'İndiyum',mass:'114.82',g:13,p:5,mn:'İnce (In)', type: 'amfoter-metal'},
+      {z:50,s:'Sn',n:'Kalay (Stannum)',mass:'118.71',g:14,p:5,mn:'Sinirlendi (Sn)', type: 'amfoter-metal'},
+      {z:51,s:'Sb',n:'Antimon',mass:'121.76',g:15,p:5,mn:'Sebebi (Sb)', type: 'metaloid'},
+      {z:52,s:'Te',n:'Tellür',mass:'127.60',g:16,p:5,mn:'Tekrar (Te)', type: 'metaloid'},
+      {z:53,s:'I',n:'İyot',mass:'126.90',g:17,p:5,mn:'İzin (I)', type: 'halojen'},
+      {z:54,s:'Xe',n:'Ksenon',mass:'131.29',g:18,p:5,mn:'Xenon (Xe)', type: 'soy-gaz'},
+      {z:55,s:'Cs',n:'Sezyum',mass:'132.91',g:1,p:6,mn:'Cevşen (Cs)', type: 'alkali-metal'},
+      {z:56,s:'Ba',n:'Baryum',mass:'137.33',g:2,p:6,mn:'Bağla (Ba)', type: 'toprak-alkali-metal'},
+      {z:57,s:'La',n:'Lantan',mass:'138.91',g:3,p:6,mn:'Lanetli (La)', type: 'lantanit'}, 
+      // Z=58-71 Lantanitler (Aşağıdaki diziye eklendiği için burada atlandı)
+      {z:72,s:'Hf',n:'Hafniyum',mass:'178.49',g:4,p:6,mn:'Hafif (Hf)', type: 'gecis-metali'},
+      {z:73,s:'Ta',n:'Tantal',mass:'180.95',g:5,p:6,mn:'Tanrı (Ta)', type: 'gecis-metali'},
+      {z:74,s:'W',n:'Tungsten',mass:'183.84',g:6,p:6,mn:'Vur (W)', type: 'gecis-metali'},
+      {z:75,s:'Re',n:'Renyum',mass:'186.21',g:7,p:6,mn:'Reis (Re)', type: 'gecis-metali'},
+      {z:76,s:'Os',n:'Osmiyum',mass:'190.23',g:8,p:6,mn:'Oysa (Os)', type: 'gecis-metali'},
+      {z:77,s:'Ir',n:'İridyum',mass:'192.22',g:9,p:6,mn:'İrade (Ir)', type: 'gecis-metali'},
+      {z:78,s:'Pt',n:'Platin',mass:'195.08',g:10,p:6,mn:'Pati (Pt)', type: 'gecis-metali'},
+      {z:79,s:'Au',n:'Altın (Aurum)',mass:'196.97',g:11,p:6,mn:'Altın (Au)', type: 'gecis-metali'},
+      {z:80,s:'Hg',n:'Cıva (Hidrarjirim)',mass:'200.59',g:12,p:6,mn:'Hızlı (Hg)', type: 'gecis-metali'},
+      {z:81,s:'Tl',n:'Talyum',mass:'204.38',g:13,p:6,mn:'Takla (Tl)', type: 'amfoter-metal'},
+      {z:82,s:'Pb',n:'Kurşun (Plumbum)',mass:'207.2',g:14,p:6,mn:'Pabuç (Pb)', type: 'amfoter-metal'},
+      {z:83,s:'Bi',n:'Bizmut',mass:'208.98',g:15,p:6,mn:'Biz (Bi)', type: 'amfoter-metal'},
+      {z:84,s:'Po',n:'Polonyum',mass:'209',g:16,p:6,mn:'Poşet (Po)', type: 'metaloid'},
+      {z:85,s:'At',n:'Astatin',mass:'210',g:17,p:6,mn:'At (At)', type: 'halojen'},
+      {z:86,s:'Rn',n:'Radon',mass:'222',g:18,p:6,mn:'Rana (Rn)', type: 'soy-gaz'},
+      {z:87,s:'Fr',n:'Fransiyum',mass:'223',g:1,p:7,mn:'Fransız (Fr)', type: 'alkali-metal'},
+      {z:88,s:'Ra',n:'Radyum',mass:'226',g:2,p:7,mn:'Radyosu (Ra)', type: 'toprak-alkali-metal'},
+      {z:89,s:'Ac',n:'Aktinyum',mass:'227',g:3,p:7,mn:'Aktif (Ac)', type: 'aktinit'}, 
+      // Z=90-103 Aktinitler (Aşağıdaki diziye eklendiği için burada atlandı)
+      {z:104,s:'Rf',n:'Rutherfordyum',mass:'267',g:4,p:7,mn:'', type: 'gecis-metali'},
+      {z:105,s:'Db',n:'Dubniyum',mass:'270',g:5,p:7,mn:'', type: 'gecis-metali'},
+      {z:106,s:'Sg',n:'Seaborgiyum',mass:'271',g:6,p:7,mn:'', type: 'gecis-metali'},
+      {z:107,s:'Bh',n:'Bohriyum',mass:'270',g:7,p:7,mn:'', type: 'gecis-metali'},
+      {z:108,s:'Hs',n:'Hassiyum',mass:'277',g:8,p:7,mn:'', type: 'gecis-metali'},
+      {z:109,s:'Mt',n:'Meitneriyum',mass:'278',g:9,p:7,mn:'', type: 'gecis-metali'},
+      {z:110,s:'Ds',n:'Darmstadtiyum',mass:'281',g:10,p:7,mn:'', type: 'gecis-metali'},
+      {z:111,s:'Rg',n:'Röntgenyum',mass:'282',g:11,p:7,mn:'', type: 'gecis-metali'},
+      {z:112,s:'Cn',n:'Kopernikyum',mass:'285',g:12,p:7,mn:'', type: 'gecis-metali'},
+      {z:113,s:'Nh',n:'Nihonyum',mass:'286',g:13,p:7,mn:'', type: 'amfoter-metal'},
+      {z:114,s:'Fl',n:'Flerovyum',mass:'289',g:14,p:7,mn:'', type: 'amfoter-metal'},
+      {z:115,s:'Mc',n:'Moskovyum',mass:'289',g:15,p:7,mn:'', type: 'amfoter-metal'},
+      {z:116,s:'Lv',n:'Livermoryum',mass:'293',g:16,p:7,mn:'', type: 'amfoter-metal'},
+      {z:117,s:'Ts',n:'Tenessin',mass:'294',g:17,p:7,mn:'', type: 'halojen'},
+      {z:118,s:'Og',n:'Oganesson',mass:'294',g:18,p:7,mn:'', type: 'soy-gaz'}
+      // Z=58-71 Lantanitler
+    ].concat([
+      {z:58,s:'Ce',n:'Seryum',mass:'140.12',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      {z:59,s:'Pr',n:'Praseodim',mass:'140.91',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      {z:60,s:'Nd',n:'Neodim',mass:'144.24',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      {z:61,s:'Pm',n:'Prometyum',mass:'145',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      {z:62,s:'Sm',n:'Samaryum',mass:'150.36',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      {z:63,s:'Eu',n:'Evropiyum',mass:'151.96',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      {z:64,s:'Gd',n:'Gadolinyum',mass:'157.25',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      {z:65,s:'Tb',n:'Terbiyum',mass:'158.93',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      {z:66,s:'Dy',n:'Disprosyum',mass:'162.50',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      {z:67,s:'Ho',n:'Holmiyum',mass:'164.93',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      {z:68,s:'Er',n:'Erbiyum',mass:'167.26',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      {z:69,s:'Tm',n:'Tulyum',mass:'168.93',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      {z:70,s:'Yb',n:'İterbiyum',mass:'173.05',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      {z:71,s:'Lu',n:'Lutesyum',mass:'174.97',g:3,p:6,mn:'Lanthanide Serisi', type: 'lantanit'},
+      // Z=90-103 Aktinitler
+      {z:90,s:'Th',n:'Toryum',mass:'232.04',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+      {z:91,s:'Pa',n:'Protaktinyum',mass:'231.04',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+      {z:92,s:'U',n:'Uranyum',mass:'238.03',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+      {z:93,s:'Np',n:'Neptünyum',mass:'237',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+      {z:94,s:'Pu',n:'Plütonyum',mass:'244',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+      {z:95,s:'Am',n:'Amerikyum',mass:'243',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+      {z:96,s:'Cm',n:'Küriyum',mass:'247',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+      {z:97,s:'Bk',n:'Berkelyum',mass:'247',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+      {z:98,s:'Cf',n:'Kaliforniyum',mass:'251',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+      {z:99,s:'Es',n:'Einsteinium',mass:'252',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+      {z:100,s:'Fm',n:'Fermiyum',mass:'257',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+      {z:101,s:'Md',n:'Mendelevyum',mass:'258',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+      {z:102,s:'No',n:'Nobelyum',mass:'259',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+      {z:103,s:'Lr',n:'Lavrensiyum',mass:'262',g:3,p:7,mn:'Actinide Serisi', type: 'aktinit'},
+    ]).sort((a,b) => a.z - b.z); // Atom numarasına göre sırala
+
+    const LSKEY = 'periyodik_progress_v2_sr';
+    const state = JSON.parse(localStorage.getItem(LSKEY) || '{}');
+
+    const cols = 18;
+    const ptable = document.getElementById('ptable');
+    const activityContainer = document.getElementById('activityContainer');
+    const modeLabel = document.getElementById('modeLabel');
+    const modeBtns = Array.from(document.querySelectorAll('.modeBtn'));
+    
+    // Modal Elementleri
+    const customModal = document.getElementById('customModal');
+    const modalMessage = document.getElementById('modalMessage');
+    const modalConfirm = document.getElementById('modalConfirm');
+    const modalCancel = document.getElementById('modalCancel');
+    const modalClose = document.getElementById('modalClose');
+
+    // Hedef Belirleme Elementleri ve Durumu
+    const targetStartEl = document.getElementById('targetStart');
+    const targetEndEl = document.getElementById('targetEnd');
+    const applyTargetBtn = document.getElementById('applyTarget');
+    const currentTargetEl = document.getElementById('currentTarget');
+    let targetRange = { start: 1, end: 118 };
+    
+    // Flashcard/Quiz Havuzları
+    let flashPool = [];
+    let flashIndex = 0;
+    let flashRevealed = false;
+    let quizPool = [];
+    let quizIndex=0;
+
+
+    let currentMode = 'table';
+    let focusedElement = null;
+
+    // --- Modal Fonksiyonları ---
+    function showModal(message, isConfirm = false, onConfirm = () => {}, onCancel = () => {}) {
+        modalMessage.innerHTML = message;
+        modalConfirm.style.display = isConfirm ? 'inline-block' : 'none';
+        modalCancel.style.display = isConfirm ? 'inline-block' : 'none';
+        modalClose.style.display = isConfirm ? 'none' : 'inline-block';
+
+        modalConfirm.onclick = () => { customModal.style.display = 'none'; onConfirm(); };
+        modalCancel.onclick = () => { customModal.style.display = 'none'; onCancel(); };
+        modalClose.onclick = () => { customModal.style.display = 'none'; };
+        
+        customModal.style.display = 'flex';
+    }
+
+    // --- Durum Yönetimi ---
+    function saveState(){ localStorage.setItem(LSKEY, JSON.stringify(state)); updateStats(); }
+    function updateStats(){
+      const known = Object.values(state).filter(s=>s.known).length;
+      const due = Object.values(state).filter(s=>s.known && s.nextReview && s.nextReview <= Date.now()).length;
+      document.getElementById('stat-known').innerText = known;
+      document.getElementById('stat-due').innerText = due;
+      document.getElementById('reviewNow').disabled = due === 0;
+      document.getElementById('reviewNow').innerText = due > 0 ? `Review Başlat (${due})` : 'Review Yok';
+    }
+    
+    // Hedef Aralığındaki Elementleri Döndürür
+    const getTargetElements = (includeAll=false) => {
+        // Review başlatırken veya filtreleme yaparken targetRange'i kullan
+        if (includeAll) return elements;
+        return elements.filter(e => e.z >= targetRange.start && e.z <= targetRange.end);
+    };
+
+    // --- Periyodik Tablo Görselleştirme ---
+    function makeEmptyCells(){
+      ptable.innerHTML = '';
+      for(let r=1;r<=7;r++){ // Ana 7 periyot
+        for(let c=1;c<=cols;c++){
+          const div=document.createElement('div');div.className='elem empty';ptable.appendChild(div);
+        }
+      }
+      // Lantanit ve Aktinit serileri için boşluk
+      for(let i = 0; i < cols * 2; i++){
+         const div=document.createElement('div');
+         div.className='elem empty';
+         ptable.appendChild(div);
+      }
+    }
+    
+    function placeElements(filterText=''){
+      makeEmptyCells();
+      elements.forEach(el=>{
+        let row = el.p; let col = el.g;
+        
+        // Lantanit ve Aktinit serilerini (58-71 ve 90-103) alt bölüme yerleştir
+        if (el.z >= 58 && el.z <= 71) {
+            row = 8; // Sanal 8. satır (Lantanit serisi)
+            col = el.z - 58 + 4; // 4. sütundan başla (58-71, 14 element)
+        } else if (el.z >= 90 && el.z <= 103) {
+            row = 9; // Sanal 9. satır (Aktinit serisi)
+            col = el.z - 90 + 4; // 4. sütundan başla (90-103, 14 element)
+        } else {
+             // Normal yerleşim (1-57, 72-89, 104-118)
+        }
+
+        let index;
+        if(row <= 7){
+            index = (row - 1) * cols + (col - 1);
+        } else {
+            // Lantanit/Aktinit serisi yerleşimi
+            const startOffset = 7 * cols; 
+            index = startOffset + (row - 8) * cols + (col - 1);
+        }
+        
+        const cell = ptable.children[index];
+        if(!cell) return;
+        
+        // Element verilerini ekle
+        cell.className='elem ' + el.type; // Yeni eklenen kimyasal grup sınıfı
+        cell.dataset.z=el.z; cell.dataset.symbol=el.s; cell.dataset.name=el.n;
+        cell.innerHTML = `<div class="number">${el.z}</div><div class="symbol">${el.s}</div><div class="name">${el.n}</div>`;
+
+        // 57 ve 89'un yerindeki placeholder'ları güncelle (link göstermek için)
+        if(el.z === 57){
+          cell.innerHTML = `<div class="number">57</div><div class="symbol">${el.s}</div><div class="name">58-71 Serisi</div>`;
+        } else if(el.z === 89){
+          cell.innerHTML = `<div class="number">89</div><div class="symbol">${el.s}</div><div class="name">90-103 Serisi</div>`;
+        }
+        
+        // Ortak stil ve olaylar
+        const inTargetRange = el.z >= targetRange.start && el.z <= targetRange.end;
+        let isMatch = true;
+
+        if(filterText){
+            const ft=filterText.toLowerCase();
+            isMatch = el.n.toLowerCase().includes(ft)||el.s.toLowerCase().includes(ft)||(''+el.z).includes(ft);
+        }
+
+        if(!isMatch || !inTargetRange){
+            cell.style.opacity=.18;
+            cell.style.pointerEvents='none';
+            cell.classList.remove('known', 'due', 'focus'); // Odaklanmayı kaldır
+        } else {
+            cell.style.opacity=1;
+            cell.style.pointerEvents='auto';
+
+            const elementState = state[el.z] || {};
+            cell.classList.remove('known', 'due', 'focus'); // Temizle
+            if(elementState.known) cell.classList.add('known');
+            if(elementState.known && elementState.nextReview && elementState.nextReview <= Date.now()) cell.classList.add('due');
+        
+            cell.onclick = () => selectElement(el.z);
+        }
+      });
+      
+      // Boş hücreleri tekrar doldur (özellikle alt serilerdeki boşluklar)
+      Array.from(ptable.children).forEach(cell => {
+          if (!cell.dataset.z && !cell.classList.contains('empty')) {
+              cell.className = 'elem empty'; // Element olmayan hücreleri temizle
+              cell.innerHTML = '';
+          }
+      });
+    }
+
+
+    function selectElement(z){
+      const el = elements.find(e=>e.z==z); if(!el) return;
+      focusedElement = el;
+      document.getElementById('d-number').innerText = 'Z: ' + el.z;
+      document.getElementById('d-symbol').innerText = el.s;
+      document.getElementById('d-name').innerText = el.n;
+      document.getElementById('d-mass').innerText = 'Kütle: ' + (el.mass || '?');
+      document.getElementById('d-type').innerText = el.type ? el.type.replace('-', ' ').toUpperCase() : 'Bilinmiyor'; // Kimyasal grup bilgisini ekle
+      document.getElementById('d-mnemonic').innerHTML = `
+        <p><strong>Grup/Periyot:</strong> ${el.g}. Grup / ${el.p}. Periyot</p>
+        <p><strong>Ezber Notu:</strong> ${el.mn || 'Ezber notu eklenmemiş.'}</p>
+      `;
+      
+      const isKnown = state[z] && state[z].known;
+      document.getElementById('markKnown').innerText = isKnown ? 'Bilgiyi Sıfırla❌' : 'Biliyorum ✅';
+      document.getElementById('markKnown').style.background = isKnown ? 'rgba(244,67,54,0.1)' : 'var(--accent)';
+      document.getElementById('markKnown').style.color = isKnown ? '#FFCDD2' : '#fff';
+      
+      // highlight on table
+      Array.from(document.querySelectorAll('.elem')).forEach(x=>x.classList.remove('focus'));
+      const cell = Array.from(document.querySelectorAll('.elem')).find(x=>x.dataset.z==z);
+      if(cell) cell.classList.add('focus');
+    }
+
+    document.getElementById('markKnown').addEventListener('click',()=>{
+      if(!focusedElement) return; const z=focusedElement.z;
+      if(!state[z]) state[z]={};
+      const isCurrentlyKnown = state[z].known;
+
+      if(isCurrentlyKnown) {
+          // Sıfırla (Bilmiyorum)
+          delete state[z].known;
+          delete state[z].nextReview;
+          delete state[z].interval;
+          focusedElement.reviewResult = false; // Quiz'de sıfırlama yapılmaz ama genel state için önemli
+      } else {
+          // Biliyorum olarak işaretle (İlk öğrenme: 1 gün sonra tekrar)
+          state[z].known = true;
+          state[z].nextReview = Date.now() + 1000*60*60*24; // 1 gün
+          state[z].interval = 1; // Başlangıç aralığı
+      }
+
+      saveState(); 
+      placeElements(document.getElementById('search').value);
+      selectElement(z);
+    });
+
+    // --- Mod Yönetimi ---
+    modeBtns.forEach(b=>b.addEventListener('click',e=>{
+        currentMode=e.target.dataset.mode; 
+        setMode(currentMode);
+        modeBtns.forEach(btn => btn.classList.remove('active-mode'));
+        e.target.classList.add('active-mode');
+    }));
+    
+    function setMode(m){ 
+      currentMode=m; 
+      modeLabel.innerText = m==='table'?'Tablo':(m==='flash'?'Flashcard':'Quiz');
+      
+      ptable.style.display = (m==='table')?'grid':'none';
+      document.getElementById('legend').style.display = (m==='table')?'flex':'none'; // Lejantı sadece tablo modunda göster
+      activityContainer.style.display = (m!=='table')?'flex':'none';
+      
+      activityContainer.innerHTML = ''; // İçeriği temizle
+      
+      if(m==='flash') startFlash(); 
+      if(m==='quiz') startQuiz();
+    }
+
+    // --- Ek Kontroller ---
+    document.getElementById('search').addEventListener('input',e=>placeElements(e.target.value));
+    
+    document.getElementById('shuffle').addEventListener('click',()=>{
+      const targetEls = getTargetElements();
+      const filteredEls = targetEls.filter(el => {
+          const ft = document.getElementById('search').value.toLowerCase();
+          return el.n.toLowerCase().includes(ft) || el.s.toLowerCase().includes(ft) || ('' + el.z).includes(ft);
+      });
+      if(filteredEls.length === 0) {
+        showModal('Belirtilen aralıkta veya arama filtresinde element bulunamadı.');
+        return;
+      }
+      
+      const idx = Math.floor(Math.random() * filteredEls.length); 
+      selectElement(filteredEls[idx].z);
+      if(currentMode!=='table') setMode('table');
+      modeBtns.forEach(btn => btn.classList.remove('active-mode'));
+      modeBtns.find(b=>b.dataset.mode==='table').classList.add('active-mode');
+    });
+
+    // Review Başlat
+    document.getElementById('reviewNow').addEventListener('click',()=>{
+      // Tüm elementler arasından süresi gelenleri bul
+      const due = Object.keys(state)
+        .filter(k=>state[k].known && state[k].nextReview && state[k].nextReview <= Date.now())
+        .map(Number);
+        
+      if(due.length===0) return showModal('Review için bekleyen elementiniz yok. Harika! 😎');
+      
+      // Süresi gelen elementleri hedef aralığına göre filtrele
+      const qEls = due.map(z=>elements.find(e=>e.z==z)).filter(e=>e.z >= targetRange.start && e.z <= targetRange.end);
+      
+      if(qEls.length === 0) return showModal(`Review için bekleyen elementleriniz var, ancak hiçbiri mevcut hedef aralığınızda (Z: ${targetRange.start} - ${targetRange.end}) değil.`);
+
+      startQuiz(qEls);
+      
+      setMode('quiz');
+      modeBtns.forEach(btn => btn.classList.remove('active-mode'));
+      modeBtns.find(b=>b.dataset.mode==='quiz').classList.add('active-mode');
+    });
+
+    document.getElementById('resetBtn').addEventListener('click',()=>{
+        showModal('Tüm ilerlemenizi (hangi elementi bildiğinizi/bilmediğinizi) sıfırlamak istediğinizden emin misiniz?', true, 
+            () => { localStorage.removeItem(LSKEY); location.reload(); }
+        );
+    });
+    
+    document.getElementById('exportBtn').addEventListener('click',()=>{
+      const j=JSON.stringify(state); 
+      navigator.clipboard.writeText(j).then(()=>showModal('Durum panoya kopyalandı. Bu veriyi (JSON) kaydederek yedekleyebilirsiniz. İçe aktarmak için de kullanabilirsiniz.', false));
+    });
+
+    // --- Hedef Belirleme Fonksiyonları ---
+    function updateCurrentTargetDisplay() {
+        currentTargetEl.innerText = `Mevcut Hedef: Z: ${targetRange.start} - Z: ${targetRange.end}`;
+    }
+
+    function applyTargetRange(e) {
+        let start = parseInt(targetStartEl.value);
+        let end = parseInt(targetEndEl.value);
+
+        // Doğrulama
+        const minZ = 1;
+        const maxZ = 118;
+        
+        if (isNaN(start) || start < minZ) start = minZ;
+        if (isNaN(end) || end > maxZ) end = maxZ;
+        
+        if (start > end) {
+            showModal('Başlangıç atom numarası (Z) bitiş atom numarasından büyük olamaz. Otomatik düzeltildi (Değerler yer değiştirdi).');
+            [start, end] = [end, start]; // Swap
+        }
+
+        targetRange = { start, end };
+        targetStartEl.value = start;
+        targetEndEl.value = end;
+        
+        updateCurrentTargetDisplay();
+        placeElements(document.getElementById('search').value); // Tabloyu yenile
+        
+        // Modu Tabloya geri al ve bilgilendir
+        if(e && e.type !== 'DOMContentLoaded' && currentMode !== 'table') {
+            setMode('table');
+            modeBtns.forEach(btn => btn.classList.remove('active-mode'));
+            modeBtns.find(b=>b.dataset.mode==='table').classList.add('active-mode');
+            showModal(`Yeni hedefiniz Z: ${start} - Z: ${end} olarak ayarlandı. Çalışmaya başlamak için Flashcard veya Quiz modunu tekrar seçin.`);
+        }
+    }
+    
+    applyTargetBtn.addEventListener('click', applyTargetRange);
+    targetStartEl.addEventListener('change', applyTargetRange);
+    targetEndEl.addEventListener('change', applyTargetRange);
+
+
+    // --- Flashcard Mode ---
+    function startFlash(){ 
+      const targetElements = getTargetElements();
+      if(targetElements.length === 0) {
+          showModal('Hedef aralığınızda (Z: ' + targetRange.start + ' - ' + targetRange.end + ') çalışılacak element bulunmamaktadır. Lütfen hedefi değiştirin.');
+          setMode('table');
+          return;
+      }
+      flashPool = targetElements.sort(() => Math.random() - 0.5); // Rastgele sırala
+      flashIndex = 0;
+      flashRevealed=false; 
+      renderFlash(); 
+    }
+    
+    function renderFlash(){
+      if(flashPool.length === 0) return; // Koruyucu kontrol
+      const q = flashPool[flashIndex];
+      const nameText = flashRevealed ? q.n : 'Göster!';
+      
+      activityContainer.innerHTML = `
+        <div style="text-align:center; font-size:14px; opacity:.7; margin-bottom:10px;">
+            ${flashIndex + 1} / ${flashPool.length}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:15px;width:100%;max-width:400px;text-align:center;">
+          <div id="flashcard" style="${flashRevealed ? 'transform: rotateY(180deg);' : ''}">
+            <div class="flashcard-inner">
+              <div class="bigsymbol">${q.s}</div>
+              <div class="smallname">Z: ${q.z}</div>
+            </div>
+            <div class="flashcard-inner" style="transform:rotateY(180deg);">
+              <div class="smallname" style="font-size:20px; color:white;">${q.n}</div>
+              <div class="smallname" style="opacity:.7; font-size:14px;">Z: ${q.z} | Kütle: ${q.mass}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;">
+            <button id="prevF">Önceki (P)</button>
+            <button id="nextF">Sonraki (N)</button>
+            <button id="flipF">Çevir (Space)</button>
+          </div>
+        </div>
+      `;
+      
+      const flashcardEl = document.getElementById('flashcard');
+      flashcardEl.style.position = 'relative'; // Ensure inner elements position correctly
+      
+      document.getElementById('flashcard').addEventListener('click',()=>{flashRevealed=!flashRevealed; renderFlash();});
+      document.getElementById('prevF').addEventListener('click',()=>{ 
+        flashIndex=(flashIndex-1+flashPool.length)%flashPool.length; 
+        flashRevealed=false; renderFlash(); 
+      });
+      document.getElementById('nextF').addEventListener('click',()=>{ 
+        flashIndex=(flashIndex+1)%flashPool.length; 
+        flashRevealed=false; renderFlash(); 
+      });
+      document.getElementById('flipF').addEventListener('click',() => {
+        flashRevealed = !flashRevealed;
+        renderFlash();
+      });
+      
+      // Ensure flashcard height is honored
+      const main = document.querySelector('.table-wrap');
+      main.style.display = 'flex';
+    }
+
+    // --- Quiz Mode ---
+    function startQuiz(pool=null){
+      const targetElements = getTargetElements();
+      const allElements = targetElements.filter(e => e.z <= 118); // Sadece hedef aralığındaki elementler
+
+      if (pool && pool.length > 0) {
+        // Review Modu: Süresi gelen ve hedef aralığında olanlar
+        quizPool = pool;
+      } else {
+        // Genel Quiz: Hem bilinen hem bilinmeyenler (hedef aralığından)
+        const knownElements = allElements.filter(e => state[e.z] && state[e.z].known);
+        const unknownElements = allElements.filter(e => !(state[e.z] && state[e.z].known));
+        
+        // Havuza 4 bilinenden ve 4 bilinmeyenden rastgele seç (Max 8 soru)
+        const quizSize = 8;
+        const numKnown = Math.min(Math.floor(quizSize / 2), knownElements.length);
+        const numUnknown = Math.min(quizSize - numKnown, unknownElements.length);
+        
+        const selectedKnown = knownElements.sort(() => Math.random() - 0.5).slice(0, numKnown);
+        const selectedUnknown = unknownElements.sort(() => Math.random() - 0.5).slice(0, numUnknown);
+        
+        quizPool = selectedKnown.concat(selectedUnknown).sort(() => Math.random() - 0.5);
+      }
+      
+      if(quizPool.length === 0) {
+        showModal('Quiz için yeterli element yok. Lütfen hedef aralığınızda element bulunduğundan emin olun ve/veya bazı elementleri "Biliyorum" olarak işaretleyin.');
+        setMode('table');
+        return;
+      }
+      
+      quizIndex = 0; 
+      renderQuizQ();
+    }
+    
+    function renderQuizQ(){
+      const q = quizPool[quizIndex];
+      if(!q) { 
+          showModal('Quiz başarıyla tamamlandı! İlerlemeniz güncellendi.'); 
+          setMode('table'); 
+          placeElements(); 
+          return; 
+      }
+      
+      // Doğru cevabı hariç tutarak 3 yanlış şık seç (Tüm element havuzundan)
+      const allElements = getTargetElements(true); // Tüm 118 elementi al
+      const wrongChoices = allElements.filter(e=>e.z!==q.z).sort(()=>Math.random()-0.5).slice(0,3);
+      const choices = [q].concat(wrongChoices).sort(()=>Math.random()-0.5);
+      
+      let html = `
+        <div style="text-align:center; font-size:14px; opacity:.7; margin-bottom:10px;">
+            Soru ${quizIndex + 1} / ${quizPool.length}
+        </div>
+        <div style="text-align:center; margin-bottom:25px;">
+          <div style="font-size:16px; opacity:.8;">Elementin Adı Nedir?</div>
+          <strong style="font-size:72px; font-weight:900; color:var(--accent);">${q.s}</strong>
+        </div>
+        <div class="answers" id="answerChoices"></div>
+      `;
+      activityContainer.innerHTML = html;
+      
+      const answerChoicesEl = document.getElementById('answerChoices');
+      choices.forEach((c)=>{ 
+        const ansDiv = document.createElement('div');
+        ansDiv.className = 'ans';
+        ansDiv.dataset.z = c.z;
+        ansDiv.innerText = `${c.n} (Z: ${c.z})`;
+        answerChoicesEl.appendChild(ansDiv);
+      });
+      
+      Array.from(answerChoicesEl.children).forEach(a=>a.addEventListener('click',e=>{
+        const z = Number(e.target.dataset.z);
+        
+        // Tüm cevapları etkisiz hale getir
+        Array.from(answerChoicesEl.children).forEach(b => b.style.pointerEvents = 'none');
+
+        if(z===q.z){ 
+          e.target.classList.add('correct'); 
+          markReviewed(q.z, true); 
+          setTimeout(()=>{ quizIndex++; renderQuizQ(); }, 1200);
+        } else { 
+          e.target.classList.add('wrong'); 
+          // Doğru cevabı işaretle
+          Array.from(answerChoicesEl.children).find(b => Number(b.dataset.z) === q.z)?.classList.add('correct');
+          markReviewed(q.z, false); 
+          setTimeout(()=>{ quizIndex++; renderQuizQ(); }, 2000); // Yanlışsa daha uzun bekle
+        }
+      }));
+    }
+
+    // Aralıklı Tekrar Mekanizması
+    function markReviewed(z, correct){ 
+        if(!state[z]) state[z] = {}; 
+        
+        // Başlangıç aralığı 1 gün (saniye cinsinden)
+        const ONE_DAY_SECONDS = 60 * 60 * 24; 
+        const ONE_HOUR_SECONDS = 60 * 60;
+        
+        let interval = state[z].interval || ONE_DAY_SECONDS; // Mevcut aralık (saniye)
+        
+        if(correct){ 
+            // Doğruysa: Aralığı artır (Örnek: 1 gün -> 3 gün -> 7 gün -> 15 gün...)
+            interval = Math.round(interval * 1.5 + ONE_DAY_SECONDS); // Hızlandırılmış aralık artışı
+            state[z].known = true;
+        } else { 
+            // Yanlışsa: Aralığı sıfırla/kısalt
+            interval = ONE_HOUR_SECONDS * 6; // 6 saat sonra tekrar sor
+            // Yanlışsa bile 'known' bilgisini silmiyoruz, sadece aralığı kısaltıyoruz ki tekrar sorulsun.
+            // Bu, kullanıcı "Biliyorum" dediği için silme işlemini sadece düğmeye basınca yapmalıyız.
+        } 
+
+        state[z].interval = interval;
+        state[z].nextReview = Date.now() + interval * 1000;
+        
+        saveState(); 
+        updateStats();
+    }
+
+    // --- Başlatma ---
+    document.addEventListener('DOMContentLoaded', () => {
+        applyTargetRange({type: 'DOMContentLoaded'}); // İlk yüklemede hedefi ayarla
+        placeElements(); 
+        updateStats();
+    });
+    
+    // Klavye Kısayolları
+    window.addEventListener('keydown',e=>{
+      if(currentMode==='flash'){
+        if(e.key===' '||e.key==='Spacebar') { flashRevealed=!flashRevealed; renderFlash(); e.preventDefault(); }
+        if(e.key.toLowerCase()==='n'){ 
+            flashIndex=(flashIndex+1)%flashPool.length; 
+            flashRevealed=false; renderFlash(); 
+        }
+        if(e.key.toLowerCase()==='p'){ 
+            flashIndex=(flashIndex-1+flashPool.length)%flashPool.length; 
+            flashRevealed=false; renderFlash(); 
+        }
+      }
+    });
+
+  </script>
+</body>
+</html>
